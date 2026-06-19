@@ -1,0 +1,32 @@
+# ── Secrets — NEVER COMMIT ───────────────────────────────────────────────
+.hf_token
+deploy/.htpasswd-strava
+*.htpasswd
+*.key
+*.pem
+
+# ── Dependencies & build artifacts ───────────────────────────────────────
+venv/
+__pycache__/
+*.pyc
+web/node_modules/
+test-results/
+web/test-results/
+web/playwright-report/
+
+# ── Large / vendored runtime assets ──────────────────────────────────────
+# Model is gated (BRIA license) + libs are large. Fetch via web/assets/fetch-assets.sh.
+web/assets/*
+!web/assets/README.md
+!web/assets/fetch-assets.sh
+
+# ── Local snapshots, logs, original upload ───────────────────────────────
+backups/
+*.log
+files.zip
+extracted/
+testdata/
+
+# ── Local tooling / OS cruft ─────────────────────────────────────────────
+.claude/
+.DS_Store

@@ -1,0 +1,20 @@
+[Unit]
+Description=Trail Poster web app (served at https://example.com/strava)
+After=network.target
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/opt/trail-poster/app
+ExecStart=/opt/trail-poster/venv/bin/python /opt/trail-poster/app/server.py --host 127.0.0.1 --port 8765
+Restart=on-failure
+RestartSec=5
+# rembg caches its ~170MB model under $HOME/.u2net (pre-downloaded during setup)
+Environment=HOME=/opt/trail-poster
+# Light hardening (safe for this app: it only writes to a private /tmp)
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

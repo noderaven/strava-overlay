@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Trail Poster Studio</title>
+<style>
+  @font-face { font-family:'TPDisplay'; src:url('./assets/fonts/tp-display.woff2') format('woff2'); font-weight:bold; font-display:swap; }
+  @font-face { font-family:'TPMono'; src:url('./assets/fonts/tp-mono.woff2') format('woff2'); font-display:swap; }
+  :root { --bg:#0a0d0a; --fg:#f5f5f0; --muted:#8a8a82; --line:#2a2d2a; --accent:#fff; }
+  * { box-sizing:border-box; }
+  body { background:var(--bg); color:var(--fg); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,sans-serif; margin:0; padding:20px; }
+  .wrap { display:grid; grid-template-columns: 380px 1fr; gap:24px; max-width:1400px; margin:0 auto; }
+  @media (max-width:860px){ .wrap{ grid-template-columns:1fr; } }
+  h1 { font-size:14px; text-transform:uppercase; letter-spacing:.3em; border-top:8px solid var(--accent); border-bottom:2px solid var(--accent); padding:18px 0 14px; margin:0 0 16px; text-align:center; }
+  fieldset { border:1px solid var(--line); padding:16px; margin:0 0 16px; }
+  legend { color:var(--muted); font-family:ui-monospace,Menlo,monospace; font-size:11px; text-transform:uppercase; letter-spacing:.2em; }
+  label { display:block; margin-bottom:12px; font-size:13px; }
+  label span { display:block; color:var(--muted); font-family:ui-monospace,Menlo,monospace; font-size:11px; text-transform:uppercase; letter-spacing:.15em; margin-bottom:6px; }
+  input[type=text], input[type=file] { width:100%; background:#15181a; color:var(--fg); border:1px solid var(--line); padding:9px 10px; font:inherit; }
+  input[type=range] { width:100%; }
+  .val { color:var(--fg); float:right; font-family:ui-monospace,monospace; }
+  #status { color:var(--muted); font-family:ui-monospace,monospace; font-size:12px; min-height:18px; margin-top:8px; }
+  #status.error { color:#ff7a5c; }
+  canvas { width:100%; height:auto; border:1px solid var(--line); background:#000; display:block; }
+  .preview { position:sticky; top:20px; }
+  button { background:var(--accent); color:var(--bg); border:none; padding:14px; font:inherit; font-weight:bold; text-transform:uppercase; letter-spacing:.2em; width:100%; cursor:pointer; }
+  .row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="controls">
+    <h1>Trail Poster Studio</h1>
+    <fieldset><legend>Inputs</legend>
+      <label><span>Runner Photo</span><input type="file" id="photo" accept="image/*"></label>
+      <label><span>Strava Route PNG</span><input type="file" id="route" accept="image/png"></label>
+    </fieldset>
+    <fieldset><legend>Race Info</legend>
+      <label><span>Title</span><input type="text" id="title" placeholder="SOARING EAGLE"></label>
+      <label><span>Location / Coordinates</span><input type="text" id="location" placeholder="SAMMAMISH · WA"></label>
+      <div class="row">
+        <label><span>Distance</span><input type="text" id="distance" placeholder="13.42 MI"></label>
+        <label><span>Time</span><input type="text" id="time" placeholder="2H 20M"></label>
+        <label><span>Pace</span><input type="text" id="pace" placeholder="10:26 /MI"></label>
+        <label><span>GAP</span><input type="text" id="gap" placeholder="9:58 /MI"></label>
+        <label><span>Elevation Gain</span><input type="text" id="elev" placeholder="1,257 FT"></label>
+      </div>
+    </fieldset>
+    <fieldset><legend>Controls</legend>
+      <label><span>Route scale <span class="val" id="routeScaleV"></span></span><input type="range" id="routeScale" min="0.4" max="0.95" step="0.01"></label>
+      <label><span>Route position <span class="val" id="routeTopV"></span></span><input type="range" id="routeTop" min="0.02" max="0.3" step="0.005"></label>
+      <label><span>Line thickness <span class="val" id="lineThicknessV"></span></span><input type="range" id="lineThickness" min="3" max="20" step="1"></label>
+      <label><span>Echo intensity <span class="val" id="echoIntensityV"></span></span><input type="range" id="echoIntensity" min="0" max="2" step="0.05"></label>
+      <label><span>Photo darkness <span class="val" id="darknessV"></span></span><input type="range" id="darkness" min="0.5" max="1.1" step="0.01"></label>
+      <label><input type="checkbox" id="cutout" checked> Cut runner out (route behind)</label>
+      <button type="button" id="reset">Reset defaults</button>
+    </fieldset>
+    <button type="button" id="download">Download poster</button>
+    <div id="status"></div>
+  </div>
+  <div class="preview"><canvas id="canvas" width="800" height="1200"></canvas></div>
+</div>
+<script type="module" src="./main.js"></script>
+</body>
+</html>

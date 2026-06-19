@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trail Poster Generator</title>
+<style>
+  :root {
+    --bg: #0a0d0a;
+    --fg: #f5f5f0;
+    --muted: #8a8a82;
+    --line: #2a2d2a;
+    --accent: #ffffff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, sans-serif;
+    margin: 0;
+    padding: 40px 20px;
+    line-height: 1.5;
+  }
+  .container { max-width: 720px; margin: 0 auto; }
+  h1 {
+    font-size: 14px;
+    text-transform: uppercase;
+    letter-spacing: 0.3em;
+    border-top: 8px solid var(--accent);
+    border-bottom: 2px solid var(--accent);
+    padding: 18px 0 14px;
+    margin: 0 0 8px;
+    text-align: center;
+  }
+  .subtitle {
+    text-align: center;
+    color: var(--muted);
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 12px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin: 0 0 40px;
+  }
+  fieldset {
+    border: 1px solid var(--line);
+    padding: 20px 24px 24px;
+    margin: 0 0 20px;
+  }
+  legend {
+    color: var(--muted);
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    padding: 0 10px;
+  }
+  label {
+    display: block;
+    margin-bottom: 16px;
+    font-size: 13px;
+  }
+  label span {
+    display: block;
+    color: var(--muted);
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    margin-bottom: 6px;
+  }
+  input[type="text"], input[type="file"] {
+    width: 100%;
+    background: #15181a;
+    color: var(--fg);
+    border: 1px solid var(--line);
+    padding: 10px 12px;
+    font-family: inherit;
+    font-size: 14px;
+  }
+  input[type="text"]:focus, input[type="file"]:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .radios label { display: inline-block; margin-right: 16px; margin-bottom: 8px; }
+  .radios input { margin-right: 6px; }
+  button {
+    background: var(--accent);
+    color: var(--bg);
+    border: none;
+    padding: 16px 32px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    cursor: pointer;
+    width: 100%;
+  }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  #status {
+    margin-top: 20px;
+    color: var(--muted);
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    text-align: center;
+    min-height: 18px;
+  }
+  #status.error { color: #ff7a5c; }
+  #result { margin-top: 20px; }
+  #result img { width: 100%; border: 1px solid var(--line); display: block; }
+  #result a {
+    display: inline-block;
+    margin-top: 12px;
+    color: var(--accent);
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    text-decoration: none;
+    border-bottom: 1px solid var(--accent);
+    padding-bottom: 2px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Trail Poster</h1>
+  <p class="subtitle">Survey · Topo · GPS Trace</p>
+
+  <form id="form">
+    <fieldset>
+      <legend>Inputs</legend>
+      <label>
+        <span>Runner Photo (JPG/PNG)</span>
+        <input type="file" name="photo" accept="image/*" required>
+      </label>
+      <label>
+        <span>Strava Route Overlay (Transparent PNG)</span>
+        <input type="file" name="route" accept="image/png" required>
+      </label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Race Info</legend>
+      <label>
+        <span>Title</span>
+        <input type="text" name="title" placeholder="SOARING EAGLE" required>
+      </label>
+      <label>
+        <span>Location / Coordinates</span>
+        <input type="text" name="location" placeholder="SAMMAMISH · WA · 47.6062° N · 122.0356° W">
+      </label>
+      <div class="row">
+        <label>
+          <span>Distance</span>
+          <input type="text" name="distance" placeholder="13.42 MI">
+        </label>
+        <label>
+          <span>Time</span>
+          <input type="text" name="time" placeholder="2H 20M">
+        </label>
+        <label>
+          <span>Pace</span>
+          <input type="text" name="pace" placeholder="10:26 /MI">
+        </label>
+        <label>
+          <span>GAP (Grade Adjusted Pace)</span>
+          <input type="text" name="gap" placeholder="9:58 /MI">
+        </label>
+        <label>
+          <span>Elevation Gain</span>
+          <input type="text" name="elev" placeholder="1,257 FT">
+        </label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Segmentation</legend>
+      <div class="radios">
+        <label><input type="radio" name="segment" value="rembg" checked> Auto (rembg)</label>
+        <label><input type="radio" name="segment" value="grabcut"> BBox (grabcut)</label>
+        <label><input type="radio" name="segment" value="none"> None</label>
+      </div>
+      <label>
+        <span>BBox for GrabCut (X,Y,W,H — only needed if you picked GrabCut)</span>
+        <input type="text" name="bbox" placeholder="950,800,700,2000">
+      </label>
+    </fieldset>
+
+    <button type="submit" id="submit">Generate Poster</button>
+  </form>
+
+  <div id="status"></div>
+  <div id="result"></div>
+</div>
+
+<script>
+  const form = document.getElementById('form');
+  const status = document.getElementById('status');
+  const result = document.getElementById('result');
+  const submit = document.getElementById('submit');
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    status.className = '';
+    status.textContent = 'Generating · this may take 10-60 seconds...';
+    result.innerHTML = '';
+    submit.disabled = true;
+
+    const fd = new FormData(form);
+    try {
+      const resp = await fetch('generate', { method: 'POST', body: fd });
+      if (!resp.ok) {
+        const text = await resp.text();
+        throw new Error(text || `HTTP ${resp.status}`);
+      }
+      const blob = await resp.blob();
+      const url = URL.createObjectURL(blob);
+      result.innerHTML = `
+        <img src="${url}" alt="Generated poster">
+        <a href="${url}" download="trail_poster.jpg">↓ Download poster.jpg</a>
+      `;
+      status.textContent = 'Done.';
+    } catch (err) {
+      status.className = 'error';
+      status.textContent = 'Error: ' + err.message;
+    } finally {
+      submit.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>
