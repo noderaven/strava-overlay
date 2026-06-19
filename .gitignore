@@ -30,3 +30,6 @@ testdata/
 # ── Local tooling / OS cruft ─────────────────────────────────────────────
 .claude/
 .DS_Store
+
+# Local-only secret denylist read by .githooks/pre-commit (never publish)
+.githooks/denylist.local
