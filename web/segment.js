@@ -6,9 +6,17 @@ export function createSegmenter(impl) {
   const worker = new Worker(new URL('./segment.worker.js', import.meta.url), { type: 'module' });
   return {
     async segment(imageData) {
+      // Per-call scoped listeners: assigning worker.onmessage/onerror would let a
+      // second concurrent call clobber the first call's handlers (leaking its promise).
       return new Promise((resolve, reject) => {
-        worker.onmessage = (e) => (e.data.ok ? resolve(e.data) : reject(new Error(e.data.error)));
-        worker.onerror = (e) => reject(new Error(e.message));
+        const cleanup = () => {
+          worker.removeEventListener('message', onMsg);
+          worker.removeEventListener('error', onErr);
+        };
+        const onMsg = (e) => { cleanup(); e.data.ok ? resolve(e.data) : reject(new Error(e.data.error)); };
+        const onErr = (e) => { cleanup(); reject(new Error(e.message)); };
+        worker.addEventListener('message', onMsg);
+        worker.addEventListener('error', onErr);
         worker.postMessage({ imageData }, [imageData.data.buffer]);
       });
     },

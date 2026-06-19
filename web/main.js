@@ -13,6 +13,7 @@ const segmenter = createSegmenter();
 const state = {
   photoBitmap: null, routeBitmap: null,
   maskFull: null, maskW: 0, maskH: 0,    // segmentation alpha at photo resolution
+  segFailed: false,                      // last segmentation failed → cutout auto-disabled
   knobs: { ...DEFAULT_KNOBS },
   fieldCache: null, fieldKey: '',
 };
@@ -80,13 +81,15 @@ async function onPhoto(file) {
     const imageData = octx.getImageData(0, 0, off.width, off.height);
     const res = await segmenter.segment(imageData);
     state.maskFull = res.alpha; state.maskW = off.width; state.maskH = off.height;
+    // Re-enable the cutout if it had been auto-disabled by a previous failure.
+    if (state.segFailed) { state.segFailed = false; state.knobs.cutout = true; $('cutout').checked = true; }
     const s = res.stats;
     setStatus(s
-      ? `Runner segmented (${res.modelId}). mask ${s.amin}–${s.amax}, mean ${s.amean}${s.needSigmoid ? ' [sigmoid]' : ''}`
+      ? `Runner segmented (${res.modelId}). mask ${s.amin}–${s.amax}, mean ${s.amean}${s.needSigmoid ? ' [sigmoid]' : ''}${s.autoInverted ? ' [auto-inverted]' : ''}`
       : `Runner segmented (${res.modelId}).`);
     console.log('[segment]', res.modelId, res.stats);
   } catch (e) {
-    state.maskFull = null; state.knobs.cutout = false; $('cutout').checked = false;
+    state.maskFull = null; state.segFailed = true; state.knobs.cutout = false; $('cutout').checked = false;
     setStatus('Segmentation unavailable — drawing route over runner. ' + e.message, true);
   }
   schedulePreview();
@@ -94,9 +97,11 @@ async function onPhoto(file) {
 
 async function onRoute(file) { state.routeBitmap = await createImageBitmap(file); state.fieldKey = ''; schedulePreview(); }
 
-function download() {
+async function download() {
   if (!state.photoBitmap || !state.routeBitmap) { setStatus('Add a photo and a route first.', true); return; }
   setStatus('Rendering full resolution…');
+  await document.fonts.ready;                   // guarantee correct fonts in the exported file
+  await new Promise((r) => setTimeout(r, 0));    // let "Rendering…" paint before the blocking render
   render(state.photoBitmap.width, state.photoBitmap.height);  // full res
   canvas.toBlob((blob) => {
     const a = document.createElement('a');
@@ -107,6 +112,13 @@ function download() {
   }, 'image/jpeg', 0.92);
 }
 
+// Preload the custom fonts before the first render — font-display:swap would
+// otherwise draw the masthead/labels in a fallback face with wrong metrics.
+Promise.all([
+  document.fonts.load('bold 48px TPDisplay'),
+  document.fonts.load('16px TPMono'),
+]).catch(() => {}).finally(() => { if (state.photoBitmap) schedulePreview(); });
+
 // wiring
 $('photo').addEventListener('change', (e) => e.target.files[0] && onPhoto(e.target.files[0]));
 $('route').addEventListener('change', (e) => e.target.files[0] && onRoute(e.target.files[0]));
@@ -116,10 +128,11 @@ for (const id of ['routeScale', 'routeTop', 'lineThickness', 'echoIntensity', 'd
   el.addEventListener('input', () => { state.knobs[id] = parseFloat(el.value); syncKnobReadouts(); schedulePreview(); });
 }
 $('cutout').addEventListener('change', (e) => { state.knobs.cutout = e.target.checked; schedulePreview(); });
+$('invert').addEventListener('change', (e) => { state.knobs.invert = e.target.checked; schedulePreview(); });
 $('reset').addEventListener('click', () => {
   state.knobs = { ...DEFAULT_KNOBS };
   for (const id of ['routeScale', 'routeTop', 'lineThickness', 'echoIntensity', 'darkness']) $(id).value = DEFAULT_KNOBS[id];
-  $('cutout').checked = true; state.fieldKey = ''; syncKnobReadouts(); schedulePreview();
+  $('cutout').checked = true; $('invert').checked = false; state.fieldKey = ''; syncKnobReadouts(); schedulePreview();
 });
 $('download').addEventListener('click', download);
 syncKnobReadouts();

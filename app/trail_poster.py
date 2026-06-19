@@ -152,6 +152,8 @@ def prep_route(overlay_path, target_w):
     img = Image.fromarray(arr)
     a = np.array(img)[:, :, 3]
     ys, xs = np.where(a > 30)
+    if len(xs) == 0:
+        raise ValueError("Route overlay has no visible route after cropping its footer.")
     x0, x1, y0, y1 = xs.min(), xs.max(), ys.min(), ys.max()
     route = img.crop((x0, y0, x1 + 1, y1 + 1))
 
@@ -200,7 +202,15 @@ def build_poster(args):
         if not args.bbox:
             print("--segment grabcut requires --bbox x,y,w,h", file=sys.stderr)
             sys.exit(1)
-        bbox = tuple(int(v) for v in args.bbox.split(','))
+        parts = args.bbox.split(',')
+        if len(parts) != 4:
+            print("--bbox must be 'x,y,w,h' (4 integers)", file=sys.stderr)
+            sys.exit(1)
+        try:
+            bbox = tuple(int(v) for v in parts)
+        except ValueError:
+            print("--bbox values must be integers", file=sys.stderr)
+            sys.exit(1)
         mask = segment_runner_grabcut(args.photo, bbox, H, W)
     else:  # 'none'
         mask = np.zeros((H, W), np.float32)
@@ -229,8 +239,13 @@ def build_poster(args):
 
     # Place onto full canvas
     def place(local):
+        # Clip to the canvas so an over-tall/wide scaled route can't overflow the
+        # destination slice (NumPy would raise a broadcast error otherwise).
         c = np.zeros((H, W), np.uint8)
-        c[ry:ry + rh, rx:rx + rw] = local
+        ch = min(rh, H - ry)
+        cw = min(rw, W - rx)
+        if ch > 0 and cw > 0:
+            c[ry:ry + ch, rx:rx + cw] = local[:ch, :cw]
         return c
 
     thick_canvas = place(thick_alpha)

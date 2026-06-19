@@ -28,4 +28,5 @@ export const DEFAULT_KNOBS = {
   echoIntensity: 1.0,
   darkness: 0.88,
   cutout: true,
+  invert: false,
 };

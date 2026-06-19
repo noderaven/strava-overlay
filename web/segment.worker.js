@@ -101,7 +101,16 @@ self.onmessage = async (e) => {
     const stride = matte.channels || 1;
     let amin = 255, amax = 0, asum = 0;
     for (let i = 0; i < alpha.length; i++) { const v = matte.data[i * stride]; alpha[i] = v; if (v < amin) amin = v; if (v > amax) amax = v; asum += v; }
-    const stats = { tmin: +tmin.toFixed(3), tmax: +tmax.toFixed(3), needSigmoid, amin, amax, amean: +(asum / alpha.length).toFixed(1) };
+    let amean = asum / alpha.length;
+    // A correct foreground matte of a runner is a MINORITY of the frame. A very high
+    // mean almost certainly means the matte is inverted (background kept) — flip it.
+    let autoInverted = false;
+    if (amean > 200) {
+      asum = 0; amin = 255; amax = 0;
+      for (let i = 0; i < alpha.length; i++) { const v = 255 - alpha[i]; alpha[i] = v; if (v < amin) amin = v; if (v > amax) amax = v; asum += v; }
+      amean = asum / alpha.length; autoInverted = true;
+    }
+    const stats = { tmin: +tmin.toFixed(3), tmax: +tmax.toFixed(3), needSigmoid, autoInverted, amin, amax, amean: +amean.toFixed(1) };
     self.postMessage({ ok: true, modelId: id, alpha, stats }, [alpha.buffer]);
   } catch (err) {
     self.postMessage({ ok: false, error: String((err && err.message) || err) });

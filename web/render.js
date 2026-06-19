@@ -133,7 +133,7 @@ export function renderBase(ctx, { photoBitmap, dist, mask, knobs }) {
     const runner = new ImageData(W, H);
     const rd = runner.data, pd = preRoute.data;
     for (let i = 0, p = 0; i < W * H; i++, p += 4) {
-      rd[p] = pd[p]; rd[p + 1] = pd[p + 1]; rd[p + 2] = pd[p + 2]; rd[p + 3] = mask[i];
+      rd[p] = pd[p]; rd[p + 1] = pd[p + 1]; rd[p + 2] = pd[p + 2]; rd[p + 3] = knobs.invert ? 255 - mask[i] : mask[i];
     }
     const tmp = new OffscreenCanvas(W, H);
     tmp.getContext('2d').putImageData(runner, 0, 0);

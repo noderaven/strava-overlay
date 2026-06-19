@@ -124,12 +124,26 @@ class Handler(BaseHTTPRequestHandler):
             self._send(400, "Missing multipart boundary")
             return
 
-        length = int(self.headers.get('Content-Length', 0))
-        if length <= 0 or length > MAX_UPLOAD_BYTES:
+        clen = self.headers.get('Content-Length')
+        if clen is None:
+            self._send(411, "Content-Length required")
+            return
+        try:
+            length = int(clen)
+        except ValueError:
+            self._send(400, "Invalid Content-Length")
+            return
+        if length <= 0:
+            self._send(400, "Empty request body")
+            return
+        if length > MAX_UPLOAD_BYTES:
             self._send(413, f"Request too large (max {MAX_UPLOAD_BYTES} bytes)")
             return
 
         body = self.rfile.read(length)
+        if len(body) != length:
+            self._send(400, "Upload truncated (body shorter than Content-Length)")
+            return
 
         try:
             fields = parse_multipart(body, boundary)
@@ -147,8 +161,13 @@ class Handler(BaseHTTPRequestHandler):
         # Save uploads & generate poster in a temp dir
         work = tempfile.mkdtemp(prefix='trail_poster_')
         try:
-            photo_path  = os.path.join(work, fields['photo'][0])
-            route_path  = os.path.join(work, fields['route'][0])
+            # Sanitize client-supplied filenames to a bare basename — never trust
+            # them in a path join (an absolute path or "../" would escape `work`).
+            def safe_name(raw, fallback):
+                base = os.path.basename(raw or '')
+                return base if base and not base.startswith('.') else fallback
+            photo_path  = os.path.join(work, safe_name(fields['photo'][0], 'photo_input'))
+            route_path  = os.path.join(work, safe_name(fields['route'][0], 'route_input'))
             output_path = os.path.join(work, 'poster.jpg')
             with open(photo_path, 'wb') as f: f.write(fields['photo'][1])
             with open(route_path, 'wb') as f: f.write(fields['route'][1])
